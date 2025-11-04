@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'auth_service.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://192.168.0.28:3000/api';
+  static const String baseUrl = 'https://task.tamatacna.com/api';
 
   // Projects
   static Future<List<dynamic>> getProjects() async {
@@ -126,5 +126,86 @@ class ApiService {
       return jsonDecode(response.body);
     }
     throw Exception('Failed to load task states');
+  }
+
+  // USER MANAGEMENT
+  static Future<List<dynamic>> getUsers() async {
+    final headers = await AuthService.getHeaders();
+    final response = await http.get(
+      Uri.parse('$baseUrl/usuarios'),
+      headers: headers,
+    );
+    
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    }
+    throw Exception('Error al cargar usuarios: ${response.body}');
+  }
+
+  static Future<void> createUser(Map<String, dynamic> userData) async {
+    final headers = await AuthService.getHeaders();
+    final response = await http.post(
+      Uri.parse('$baseUrl/usuarios'),
+      headers: headers,
+      body: jsonEncode(userData),
+    );
+    
+    if (response.statusCode != 201) {
+      final error = jsonDecode(response.body);
+      throw Exception(error['error'] ?? 'Error al crear usuario');
+    }
+  }
+
+  static Future<void> updateUser(int userId, Map<String, dynamic> userData) async {
+    final headers = await AuthService.getHeaders();
+    final response = await http.put(
+      Uri.parse('$baseUrl/usuarios/$userId'),
+      headers: headers,
+      body: jsonEncode(userData),
+    );
+    
+    if (response.statusCode != 200) {
+      final error = jsonDecode(response.body);
+      throw Exception(error['error'] ?? 'Error al actualizar usuario');
+    }
+  }
+
+  static Future<void> deleteUser(int userId) async {
+    final headers = await AuthService.getHeaders();
+    final response = await http.delete(
+      Uri.parse('$baseUrl/usuarios/$userId'),
+      headers: headers,
+    );
+    
+    if (response.statusCode != 200) {
+      final error = jsonDecode(response.body);
+      throw Exception(error['error'] ?? 'Error al eliminar usuario');
+    }
+  }
+
+  static Future<Map<String, dynamic>> getUserStats(int userId) async {
+    final headers = await AuthService.getHeaders();
+    final response = await http.get(
+      Uri.parse('$baseUrl/usuarios/$userId/estadisticas'),
+      headers: headers,
+    );
+    
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    }
+    throw Exception('Error al cargar estadísticas');
+  }
+
+  static Future<List<dynamic>> getRoles() async {
+    final headers = await AuthService.getHeaders();
+    final response = await http.get(
+      Uri.parse('$baseUrl/roles'),
+      headers: headers,
+    );
+    
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    }
+    throw Exception('Error al cargar roles');
   }
 }

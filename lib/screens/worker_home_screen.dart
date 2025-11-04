@@ -32,8 +32,8 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
         });
       }
     } catch (e) {
-      setState(() => isLoading = false);
       if (mounted) {
+        setState(() => isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: $e')),
         );
@@ -47,6 +47,10 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
       appBar: AppBar(
         title: const Text('Mis Tareas'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadTasks,
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: _logout,
@@ -63,10 +67,6 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
             label: 'Mis Tareas',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.folder),
-            label: 'Proyectos',
-          ),
-          BottomNavigationBarItem(
             icon: Icon(Icons.person),
             label: 'Perfil',
           ),
@@ -80,8 +80,6 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
       case 0:
         return _buildTasksList();
       case 1:
-        return _buildProjectsView();
-      case 2:
         return _buildProfileView();
       default:
         return _buildTasksList();
@@ -94,24 +92,41 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
     }
 
     if (tasks.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.task_outlined,
-              size: 64,
-              color: Colors.grey[400],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No tienes tareas asignadas',
-              style: TextStyle(
-                fontSize: 18,
-                color: Colors.grey[600],
+      return RefreshIndicator(
+        onRefresh: _loadTasks,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.7,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.task_outlined,
+                    size: 64,
+                    color: Colors.grey[400],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No tienes tareas asignadas',
+                    style: TextStyle(
+                      fontSize: 18,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Desliza hacia abajo para actualizar',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       );
     }
@@ -123,28 +138,80 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
 
     return RefreshIndicator(
       onRefresh: _loadTasks,
-      child: SingleChildScrollView(
+      child: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (pendingTasks.isNotEmpty) ...[
-              _buildSectionHeader('Pendientes', pendingTasks.length, Colors.orange),
-              ...pendingTasks.map((task) => _buildTaskCard(task)),
-              const SizedBox(height: 16),
-            ],
-            if (inProgressTasks.isNotEmpty) ...[
-              _buildSectionHeader('En Progreso', inProgressTasks.length, Colors.blue),
-              ...inProgressTasks.map((task) => _buildTaskCard(task)),
-              const SizedBox(height: 16),
-            ],
-            if (completedTasks.isNotEmpty) ...[
-              _buildSectionHeader('Completadas', completedTasks.length, Colors.green),
-              ...completedTasks.map((task) => _buildTaskCard(task)),
-            ],
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          // Header con estadísticas
+          Card(
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildStatCard('Pendientes', pendingTasks.length, Colors.orange),
+                  _buildStatCard('En Progreso', inProgressTasks.length, Colors.blue),
+                  _buildStatCard('Completadas', completedTasks.length, Colors.green),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          if (pendingTasks.isNotEmpty) ...[
+            _buildSectionHeader('Pendientes', pendingTasks.length, Colors.orange),
+            ...pendingTasks.map((task) => _buildTaskCard(task)),
+            const SizedBox(height: 16),
           ],
-        ),
+          if (inProgressTasks.isNotEmpty) ...[
+            _buildSectionHeader('En Progreso', inProgressTasks.length, Colors.blue),
+            ...inProgressTasks.map((task) => _buildTaskCard(task)),
+            const SizedBox(height: 16),
+          ],
+          if (completedTasks.isNotEmpty) ...[
+            _buildSectionHeader('Completadas', completedTasks.length, Colors.green),
+            ...completedTasks.map((task) => _buildTaskCard(task)),
+          ],
+          
+          // Espacio adicional al final
+          const SizedBox(height: 80),
+        ],
       ),
+    );
+  }
+
+  Widget _buildStatCard(String label, int count, Color color) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 
@@ -213,7 +280,7 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      task['nombre'],
+                      task['nombre'] ?? 'Sin nombre',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -224,13 +291,26 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
                     PopupMenuButton<int>(
                       onSelected: (value) => _updateTaskStatus(task['id'], value),
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          value: 2,
-                          child: Text('Marcar en progreso'),
-                        ),
+                        if (task['estado_id'] == 1)
+                          const PopupMenuItem(
+                            value: 2,
+                            child: Row(
+                              children: [
+                                Icon(Icons.play_arrow, color: Colors.blue, size: 18),
+                                SizedBox(width: 8),
+                                Text('Marcar en progreso'),
+                              ],
+                            ),
+                          ),
                         const PopupMenuItem(
                           value: 3,
-                          child: Text('Marcar completada'),
+                          child: Row(
+                            children: [
+                              Icon(Icons.check_circle, color: Colors.green, size: 18),
+                              SizedBox(width: 8),
+                              Text('Marcar completada'),
+                            ],
+                          ),
                         ),
                       ],
                       child: Icon(Icons.more_vert, color: Colors.grey[600]),
@@ -245,7 +325,7 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
                   fontSize: 14,
                 ),
               ),
-              if (task['descripcion'] != null) ...[
+              if (task['descripcion'] != null && task['descripcion'] != '') ...[
                 const SizedBox(height: 8),
                 Text(
                   task['descripcion'],
@@ -270,7 +350,7 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      task['estado_nombre'],
+                      task['estado_nombre'] ?? 'Sin estado',
                       style: TextStyle(
                         color: statusColor,
                         fontWeight: FontWeight.w600,
@@ -279,7 +359,7 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
                     ),
                   ),
                   const Spacer(),
-                  if (task['fecha_fin'] != null)
+                  if (task['fecha_fin'] != null && task['fecha_fin'] != '')
                     Row(
                       children: [
                         Icon(Icons.schedule, size: 14, color: Colors.grey[600]),
@@ -302,11 +382,6 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
     );
   }
 
-  Widget _buildProjectsView() {
-    return const Center(
-      child: Text('Vista de proyectos del trabajador'),
-    );
-  }
 
   Widget _buildProfileView() {
     return FutureBuilder<Map<String, dynamic>?>(
@@ -370,17 +445,27 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
   Future<void> _updateTaskStatus(int taskId, int statusId) async {
     try {
       await ApiService.updateTaskStatus(taskId, statusId);
-      _loadTasks();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Estado actualizado correctamente'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      if (mounted) {
+        // Mostrar loading mientras se actualiza
+        setState(() => isLoading = true);
+        await _loadTasks();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Estado actualizado correctamente'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -390,13 +475,18 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
       MaterialPageRoute(
         builder: (_) => TaskDetailScreen(taskId: task['id']),
       ),
-    );
+    ).then((_) {
+      // Recargar tareas cuando regresemos de la pantalla de detalles
+      _loadTasks();
+    });
   }
 
   void _logout() async {
     await AuthService.logout();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-    );
+    if (mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+    }
   }
 }

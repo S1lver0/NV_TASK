@@ -134,25 +134,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 24),
 
-              // Demo credentials
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.blue[50],
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Column(
-                  children: [
-                    Text(
-                      'Credenciales de prueba:',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    SizedBox(height: 8),
-                    Text('Jefe: carlos@empresa.com / 1234'),
-                    Text('Trabajador: ana@empresa.com / 1234'),
-                  ],
-                ),
-              ),
             ],
           ),
         ),

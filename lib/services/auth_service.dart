@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
-  static const String baseUrl = 'http://192.168.0.28:3000/api';
+  static const String baseUrl = 'https://task.tamatacna.com/api';
   
   static Future<Map<String, dynamic>?> login(String email, String password) async {
     try {
